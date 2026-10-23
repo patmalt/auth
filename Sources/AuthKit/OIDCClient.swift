@@ -50,7 +50,7 @@ actor OIDCClient {
     private var expires = Date.distantPast
     // Actor methods can reenter at suspension points. Keep each token operation exclusive across awaits.
     private var busy = false
-    private var keychainService: String { "com.patmalt.oidc." + Self.encode(Data((issuer.absoluteString + "|" + clientID + "|" + redirectURI.absoluteString).utf8).sha256Data) }
+    private var keychainService: String { "com.example.oidc." + Self.encode(Data((issuer.absoluteString + "|" + clientID + "|" + redirectURI.absoluteString).utf8).sha256Data) }
 
     init(issuer: URL, clientID: String, redirectURI: URL) {
         self.issuer = issuer; self.clientID = clientID; self.redirectURI = redirectURI

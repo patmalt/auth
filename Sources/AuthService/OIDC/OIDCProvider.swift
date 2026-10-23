@@ -1,4 +1,5 @@
 import Foundation
+import Logging
 import NIOHTTP1
 
 private struct OAuthFailure: Error {
@@ -53,7 +54,7 @@ actor OIDCProvider {
         self.grants = grants
     }
 
-    func respond(to request: HTTPRequestAccumulator) async -> HTTPResponsePayload? {
+    func respond(to request: HTTPRequestAccumulator, logger: Logger? = nil) async -> HTTPResponsePayload? {
         let path = String(request.uri.split(separator: "?", maxSplits: 1).first ?? "/")
         let routes = ["/.well-known/openid-configuration", "/oauth/jwks", "/oauth/authorize", "/oauth/login/begin",
                       "/oauth/login/complete", "/oauth/register/complete", "/oauth/token", "/oauth/userinfo", "/oauth/revoke"]
@@ -90,6 +91,10 @@ actor OIDCProvider {
             }
             return response
         } catch {
+            logger?.error("OIDC request failed", metadata: [
+                "error": .string(String(reflecting: error)),
+                "error_type": .string(String(reflecting: type(of: error))),
+            ])
             return try? json(["error": "server_error"], status: .internalServerError)
         }
     }

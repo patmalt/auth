@@ -74,7 +74,7 @@ actor AuthServer {
         let requestLogger = logger.with(request: context)
         requestLogger.info("Request started", metadata: ["content_length": .stringConvertible(request.body.count)])
 
-        if request.method != .OPTIONS, let response = await oidc.respond(to: request) { return response }
+        if request.method != .OPTIONS, let response = await oidc.respond(to: request, logger: requestLogger) { return response }
 
         switch (request.method, request.uri) {
         case (.OPTIONS, _):

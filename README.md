@@ -19,7 +19,7 @@ export OIDC_SIGNING_KEY_PEM="$(cat /tmp/oidc-key.pem)"
 export OIDC_ISSUER=https://auth.example.com
 export RP_ORIGIN=https://auth.example.com
 export RP_ID=auth.example.com
-export OIDC_CLIENTS_JSON='[{"clientID":"auth-demo-macos","redirectURIs":["com.patmalt.authdemo:/callback"]},{"clientID":"auth-demo-web","redirectURIs":["https://app.example.com/index.html"]}]'
+export OIDC_CLIENTS_JSON='[{"clientID":"auth-demo-macos","redirectURIs":["com.example.authdemo:/callback"]},{"clientID":"auth-demo-web","redirectURIs":["https://app.example.com/index.html"]}]'
 export STORE_DRIVER=dynamodb
 export AWS_REGION=us-east-1
 export DYNAMODB_CREDENTIALS_TABLE=PasskeyCredentials
@@ -62,6 +62,6 @@ node --test Tests/Web/*.test.mjs
 swift build --target AuthKit # On macOS
 ```
 
-CI runs Swift tests against DynamoDB Local, web cryptographic/callback tests, and an Apple-platform AuthKit build. Set `DYNAMODB_TEST_ENDPOINT` plus local AWS credentials to run the DynamoDB integration tests outside CI. They create and delete uniquely named test tables.
+Run the checks above locally. Set `DYNAMODB_TEST_ENDPOINT` plus local AWS credentials to include DynamoDB integration tests; those tests create and delete uniquely named test tables. No CI workflow is configured.
 
 Browser/passkey hardware and signed app Keychain flows still need to be exercised with your real domains and registered callbacks. This project is not OpenID certified.

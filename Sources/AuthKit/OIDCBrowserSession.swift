@@ -12,30 +12,55 @@ import AppKit
 final class OIDCBrowserSession: NSObject, ASWebAuthenticationPresentationContextProviding {
     private var browser: ASWebAuthenticationSession?
     private var continuation: CheckedContinuation<URL, Error>?
+    private var isCancelled = false
 
     func authenticate(url: URL, callbackURLScheme: String?) async throws -> URL {
         try Task.checkCancellation()
+        isCancelled = false
         return try await withTaskCancellationHandler {
             try Task.checkCancellation()
             return try await withCheckedThrowingContinuation { continuation in
-                self.continuation = continuation
-                let session = ASWebAuthenticationSession(url: url, callbackURLScheme: callbackURLScheme) { url, error in
-                    Task { @MainActor in
-                        if let url { self.finish(.success(url)) }
-                        else { self.finish(.failure(error ?? URLError(.cancelled))) }
-                    }
+                Task { @MainActor in
+                    self.start(url: url, callbackURLScheme: callbackURLScheme, continuation: continuation)
                 }
-                browser = session
-                session.presentationContextProvider = self
-                session.prefersEphemeralWebBrowserSession = true
-                if !session.start() { finish(.failure(URLError(.cannotLoadFromNetwork))) }
             }
         } onCancel: {
             Task { @MainActor in self.cancel() }
         }
     }
 
+    private func start(
+        url: URL,
+        callbackURLScheme: String?,
+        continuation: CheckedContinuation<URL, Error>
+    ) {
+        guard !isCancelled else {
+            continuation.resume(throwing: CancellationError())
+            return
+        }
+        self.continuation = continuation
+        // The system may invoke its completion handler on a background thread.
+        // Keep the callback itself nonisolated and hop before accessing actor state.
+        let completionHandler: @Sendable (URL?, Error?) -> Void = { [weak self] url, error in
+            Task { @MainActor in
+                guard let self else { return }
+                if let url { self.finish(.success(url)) }
+                else { self.finish(.failure(error ?? URLError(.cancelled))) }
+            }
+        }
+        let session = ASWebAuthenticationSession(
+            url: url,
+            callbackURLScheme: callbackURLScheme,
+            completionHandler: completionHandler
+        )
+        browser = session
+        session.presentationContextProvider = self
+        session.prefersEphemeralWebBrowserSession = true
+        if !session.start() { finish(.failure(URLError(.cannotLoadFromNetwork))) }
+    }
+
     private func cancel() {
+        isCancelled = true
         let session = browser
         finish(.failure(CancellationError()))
         session?.cancel()

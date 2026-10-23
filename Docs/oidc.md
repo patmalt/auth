@@ -71,3 +71,40 @@ Sign-out clears local state and POSTs `client_id` and `token` to the revocation 
 Supported scopes: `openid`, `profile`, `offline_access`. Unsupported features include implicit/hybrid grants, confidential clients, dynamic registration, federation, email claims, request objects, arbitrary claims requests, general token introspection and general-purpose resource audiences. The implementation is not OpenID certified.
 
 References: [OIDC Core](https://openid.net/specs/openid-connect-core-1_0.html), [Discovery](https://openid.net/specs/openid-connect-discovery-1_0.html), [PKCE](https://www.rfc-editor.org/rfc/rfc7636), [Revocation](https://www.rfc-editor.org/rfc/rfc7009), [DynamoDB transactions](https://docs.aws.amazon.com/amazondynamodb/latest/APIReference/API_TransactWriteItems.html).
+# Retrieve the signing key from AWS Secrets Manager (replace SECRET_ID with your own):
+# OIDC_SIGNING_KEY_PEM="$(aws secretsmanager get-secret-value \
+#   --secret-id 'arn:aws:secretsmanager:REGION:ACCOUNT:secret:patmalt/auth-XXXXXX' \
+#   --query SecretString --output text |
+#   jq -r '.OIDC_SIGNING_KEY_PEM' |
+#   tr -d '[:space:]' |
+#   sed 's/^-----BEGINECPRIVATEKEY-----//; s/-----ENDECPRIVATEKEY-----$//' |
+#   fold -w 64 |
+#   sed '1i\\
+# -----BEGIN EC PRIVATE KEY-----
+# $a\\
+# -----END EC PRIVATE KEY-----)'
+# )"
+# export OIDC_SIGNING_KEY_PEM
+
+# Example docker run (update placeholders before use):
+# sudo docker run -d --name authservice --restart unless-stopped \
+#   -p 80:8080 \
+#   -e OIDC_ISSUER=https://auth.example.com \
+#   -e RP_ORIGIN=https://auth.example.com \
+#   -e RP_ID=auth.example.com \
+#   -e STORE_DRIVER=dynamodb \
+#   -e DYNAMODB_CREDENTIALS_TABLE=PasskeyCredentials \
+#   -e DYNAMODB_OIDC_TABLE=OIDCGrants \
+#   -e AWS_REGION=us-east-1 \
+#   -e 'OIDC_CLIENTS_JSON=[{"clientID":"auth-demo-macos","redirectURIs":["com.example.authdemo:/callback"]},{"clientID":"auth-demo-web","redirectURIs":["https://app.example.com/index.html"]}]' \
+#   -e OIDC_SIGNING_KEY_PEM="$OIDC_SIGNING_KEY_PEM" \
+#   -e AWS_PROFILE=default \
+#   -v "$HOME/.aws:/root/.aws:ro" \
+#   REGISTRY/REPO:TAG
+
+# Example ECR login (replace REGISTRY and REPO):
+# aws ecr get-login-password --region us-east-1 | sudo docker login --username AWS --password-stdin REGISTRY.dkr.ecr.us-east-1.amazonaws.com
+# sudo docker pull REGISTRY.dkr.ecr.us-east-1.amazonaws.com/REPO:TAG
+# docker tag REPO:latest REGISTRY.dkr.ecr.us-east-1.amazonaws.com/REPO:latest
+# docker push REGISTRY.dkr.ecr.us-east-1.amazonaws.com/REPO:latest
+

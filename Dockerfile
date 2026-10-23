@@ -9,7 +9,6 @@ COPY Package.swift ./
 COPY Package.resolved ./
 RUN swift package resolve
 COPY Sources ./Sources
-COPY Tests ./Tests
 RUN swift build -c release --product AuthService
 
 FROM swift:6.2-jammy-slim
