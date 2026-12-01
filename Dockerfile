@@ -19,3 +19,4 @@ COPY --from=build /app/.build/release/AuthService /app/AuthService
 USER appuser
 EXPOSE 8080
 CMD ["/app/AuthService"]
+

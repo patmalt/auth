@@ -1,5 +1,6 @@
 // swift-tools-version: 6.2
 
+import Foundation
 import PackageDescription
 
 var products: [Product] = [
@@ -24,6 +25,12 @@ var targets: [Target] = [
         name: "AuthKit",
     ),
 ]
+
+if ProcessInfo.processInfo.environment["INCLUDE_TESTS"] == "1" {
+    targets.append(
+        .testTarget(name: "AuthServiceTests", dependencies: ["AuthService"])
+    )
+}
 
 #if os(macOS)
 products.append(.executable(name: "AuthDemoMacApp", targets: ["AuthDemoMacApp"]))
@@ -52,3 +59,4 @@ let package = Package(
     ],
     targets: targets
 )
+
